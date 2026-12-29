@@ -7,7 +7,8 @@
      transforms follow the right-handed coordinate system. Angles are in
      radians; use `radians`/`degrees` to convert.
    - `Mat*.mulV` applies a matrix to a (column) vector: result = M * v.
-   - `inverse` returns NONE for singular matrices.
+   - `inverse` returns NONE for singular matrices, including those whose
+     computed determinant is non-zero only through rounding.
    - `normalize` of a zero-length vector returns the zero vector (it never
      divides by zero).
 
@@ -106,6 +107,31 @@ sig
     val toString : t -> string
   end
 
+  structure Mat2 :
+  sig
+    type t
+    val id : t
+    (* Build from rows (the natural reading order); stored column-major. *)
+    val fromRows : Vec2.t * Vec2.t -> t
+    val fromCols : Vec2.t * Vec2.t -> t
+    (* Column-major 4-element list. *)
+    val fromList : real list -> t
+    val toList   : t -> real list
+
+    val add : t * t -> t
+    val sub : t * t -> t
+    val mul : t * t -> t
+    val scale : real * t -> t
+    val transpose : t -> t
+    val det : t -> real
+    val inverse : t -> t option
+    val mulV : t * Vec2.t -> Vec2.t
+
+    val equal  : t * t -> bool
+    val approx : real -> t * t -> bool
+    val toString : t -> string
+  end
+
   structure Mat3 :
   sig
     type t
@@ -155,7 +181,8 @@ sig
     (* Affine builders. *)
     val translate : Vec3.t -> t
     val scaleM    : Vec3.t -> t
-    val rotate    : real * Vec3.t -> t     (* angle (radians), axis *)
+    (* angle (radians), axis of any length; a zero axis gives the identity *)
+    val rotate    : real * Vec3.t -> t
     val rotateX   : real -> t
     val rotateY   : real -> t
     val rotateZ   : real -> t
@@ -164,6 +191,13 @@ sig
     val perspective : { fovy : real, aspect : real, near : real, far : real } -> t
     val ortho : { left : real, right : real, bottom : real, top : real,
                   near : real, far : real } -> t
+    (* General perspective frustum (`glFrustum`): right-handed, GL clip-space
+       z in [-1, 1]. `perspective` is the symmetric special case. *)
+    val frustum : { left : real, right : real, bottom : real, top : real,
+                    near : real, far : real } -> t
+    (* Always a rotation and translation. If `up` is zero or parallel to the
+       view direction (within 1E~13 radians), the world axis least aligned with
+       that direction is used instead; if `eye = center`, the view is along ~z. *)
     val lookAt : { eye : Vec3.t, center : Vec3.t, up : Vec3.t } -> t
 
     val equal  : t * t -> bool
@@ -183,7 +217,8 @@ sig
     val z : t -> real
     val toList : t -> real list
 
-    val fromAxisAngle : Vec3.t * real -> t   (* axis, angle (radians) *)
+    (* axis of any length, angle (radians); a zero axis gives `id` *)
+    val fromAxisAngle : Vec3.t * real -> t
     val add   : t * t -> t
     val scale : real * t -> t
     val mul   : t * t -> t
@@ -191,6 +226,8 @@ sig
     val dot   : t * t -> real
     val length : t -> real
     val normalize : t -> t
+    (* Rotates by the normalized quaternion, as `toMat4` does; the zero
+       quaternion acts as `id`. *)
     val rotateV : t * Vec3.t -> Vec3.t
     val slerp : t * t * real -> t
     val toMat4  : t -> Mat4.t
@@ -200,4 +237,20 @@ sig
     val approx : real -> t * t -> bool
     val toString : t -> string
   end
+
+  (* Map an object-space point to window coordinates given the model(view) and
+     projection matrices and a viewport (`gluProject`): window x/y are in
+     pixels, window z (depth) is in [0, 1]. *)
+  val project :
+    { obj : Vec3.t, model : Mat4.t, proj : Mat4.t,
+      viewport : { x : real, y : real, width : real, height : real } }
+    -> Vec3.t
+
+  (* Inverse of `project` (`gluUnProject`): map a window coordinate (with z in
+     [0, 1]) back to object space. Returns `Vec3.zero` if `proj * model` is
+     singular or the result is at infinity, so it is total. *)
+  val unproject :
+    { win : Vec3.t, model : Mat4.t, proj : Mat4.t,
+      viewport : { x : real, y : real, width : real, height : real } }
+    -> Vec3.t
 end
