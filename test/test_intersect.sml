@@ -67,6 +67,9 @@ struct
       val () = checkNone "large collinear triangle never hits"
                  (S.rayTriangle ({ origin = v3 (1e5,1e5,0.0), dir = v3 (0.0,0.0,~1.0) },
                     (v3 (0.0,0.0,~5.0), v3 (1e5,1e5,~5.0), v3 (3e5,3e5,~5.0))))
+      val () = hitRel "sliver 1e6 long and 1e-7 wide" 5.0
+                 (S.rayTriangle ({ origin = v3 (5e5,3e~8,0.0), dir = v3 (0.0,0.0,~1.0) },
+                    (v3 (0.0,0.0,~5.0), v3 (1e6,0.0,~5.0), v3 (1e6,1e~7,~5.0))))
       val () = checkNone "ray in a plane parallel to the triangle misses"
                  (S.rayTriangle ({ origin = v3 (0.0,0.0,~4.0), dir = v3 (1.0,0.0,0.0) }, tri))
 

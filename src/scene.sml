@@ -194,8 +194,10 @@ struct
     end
 
   (* The determinant scales with both edges and the direction, so it is only
-     zero (ray parallel to the plane, or no area) relative to their sizes. *)
-  val relEps = 1e~12
+     zero (ray parallel to the plane, or no area) relative to their sizes. The
+     constant is just above the rounding error of the determinant (about 30
+     units of 2^~53), so that thin triangles are still hit. *)
+  val relEps = 4e~15
 
   (* Core Moller-Trumbore. All intermediates live in a mutable array rather
      than as simultaneously-live `val` bindings, so Poly/ML's native codegen
