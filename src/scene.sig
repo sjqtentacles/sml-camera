@@ -60,7 +60,9 @@ sig
 
   (* ---------- intersection primitives ---------- *)
 
-  (* Each returns SOME t (ray parameter of first hit, t >= 0) or NONE. *)
+  (* Each returns SOME t (ray parameter of first hit, t >= 0) or NONE. An
+     origin inside the box or sphere gives SOME 0.0, whatever `dir` is; apart
+     from that a zero-length `dir` hits nothing. NaN input gives NONE. *)
   val rayAabb     : ray * aabb -> real option
   val raySphere   : ray * sphere -> real option
   val rayTriangle : ray * (Glm.Vec3.t * Glm.Vec3.t * Glm.Vec3.t) -> real option
